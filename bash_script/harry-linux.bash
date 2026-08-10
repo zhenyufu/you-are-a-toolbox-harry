@@ -1,8 +1,9 @@
 #!/bin/bash
 
 ## set editor
-export VISUAL=vim
-export EDITOR=vim
+export VISUAL=nvim
+export EDITOR=nvim
+alias vi="nvim"
 
 ## set terminal color
 red='\[\e[0;31m\]'
