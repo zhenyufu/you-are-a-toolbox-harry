@@ -8,7 +8,6 @@ prefix = "ctrl+space"
 
 # Easy config reload with prefix + r
 # reload_config = "r"
-
 # Intuitive split keys opening in current directory
 split_vertical   = "prefix+backslash"
 split_horizontal = "prefix+minus"
@@ -19,3 +18,21 @@ navigate_pane_down  = "j"
 navigate_pane_up    = "k"
 navigate_pane_right = "l"
 
+
+# workspace nav - with warning
+# navigate_workspace_up = "k"
+# navigate_workspace_down = "j"
+new_workspace = "prefix+shift+c"
+
+
+[ui.toast]
+delivery = "herdr"
+
+[ui]
+show_agent_labels_on_pane_borders = false
+
+[[keys.command]]
+key = "prefix+a"                    # "attention" — change if it collides
+type = "plugin_action"
+command = "attention.jump.next"
+description = "jump to next agent needing attention"

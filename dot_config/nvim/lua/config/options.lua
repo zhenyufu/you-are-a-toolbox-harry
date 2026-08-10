@@ -10,3 +10,9 @@ opt.expandtab = true -- Use spaces instead of tabs
 
 -- top bar
 vim.opt.winbar = "%=%m %f"
+
+-- do not conceal code blocks
+vim.opt.conceallevel = 0
+
+-- no auto pairs
+vim.g.minipairs_disable = true
