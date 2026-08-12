@@ -1,46 +1,52 @@
 #!/bin/bash
-
-# Script to pops a notification when the switching the workspace for XFCE 
+# Switch XFCE workspace with wrapping, and pop a notification showing which one.
 #
-# 0. add this file to /usr/local/bin/harry-xfce-workspace-switcher
-# 
+# 0. install to /usr/local/bin/harry-xfce-workspace-switcher
+#
 # * Gesture switching using libinput
 # 1. edit: ~/.config/libinput-gestures.conf
-#   # Move between workspaces wrapped - left and right flipped for natural scrolling 
-#   gesture swipe right 3 harry-xfce-workspace-switcher left 
-#   gesture swipe left  3 harry-xfce-workspace-switcher right 
-# 
-# * Keyboard switching with the hotkeys 
-# 1. Go to Window Manager and disable the hot key switch 
-# 2. Go to Keyboard and set up Application Shortcuts 
-#   harry-libinput-workspace-switcher left
-#   harry-libinput-workspace-switcher right
+#   # Move between workspaces wrapped - left and right flipped for natural scrolling
+#   gesture swipe right 3 harry-xfce-workspace-switcher left
+#   gesture swipe left  3 harry-xfce-workspace-switcher right
 #
+# * Keyboard switching with the hotkeys
+# 1. Go to Window Manager and disable the hot key switch
+# 2. Go to Keyboard and set up Application Shortcuts
+#   harry-xfce-workspace-switcher left
+#   harry-xfce-workspace-switcher right
 #
-# Alternative polling solution: 
+# Alternative polling solution:
 # https://forum.xfce.org/viewtopic.php?id=9200
+set -uo pipefail
 
-
-# Workspace number starts at 0 as all things should 
 TITLE="Workspace"
+
+usage() {
+    notify-send "$TITLE" "specify left or right to this command"
+    exit 1
+}
+
+# Bail before calling wmctrl so a missing argument gives the notification
+# rather than a shell error.
+[ $# -eq 1 ] || usage
+
+# Workspace number starts at 0 as all things should
 WORKSPACE_NUM=$(wmctrl -d | wc -l)
-WORKSPACE_CURRENT=$(wmctrl -d | grep \* | cut -d' ' -f1)
+WORKSPACE_CURRENT=$(wmctrl -d | grep '\*' | cut -d' ' -f1)
 
-if [ $1 = "left" ]; then
-    WORKSPACE_TARGET=$(($WORKSPACE_CURRENT-1))
-    if [ $WORKSPACE_TARGET -lt 0 ]; then
-        WORKSPACE_TARGET=$(($WORKSPACE_NUM-1)) 
-    fi
-    wmctrl -s $WORKSPACE_TARGET
-    notify-send $TITLE $WORKSPACE_TARGET 
-elif [ $1 = "right" ]; then 
-    WORKSPACE_TARGET=$(($WORKSPACE_CURRENT+1))
-    if [ $WORKSPACE_TARGET -ge $WORKSPACE_NUM ]; then
-        WORKSPACE_TARGET=0 
-    fi
-    wmctrl -s $WORKSPACE_TARGET
-    notify-send $TITLE $WORKSPACE_TARGET 
-else
-    notify-send $TITLE "specify left or right to this command" 
-fi
+case "$1" in
+    left)
+        WORKSPACE_TARGET=$((WORKSPACE_CURRENT - 1))
+        [ "$WORKSPACE_TARGET" -lt 0 ] && WORKSPACE_TARGET=$((WORKSPACE_NUM - 1))
+        ;;
+    right)
+        WORKSPACE_TARGET=$((WORKSPACE_CURRENT + 1))
+        [ "$WORKSPACE_TARGET" -ge "$WORKSPACE_NUM" ] && WORKSPACE_TARGET=0
+        ;;
+    *)
+        usage
+        ;;
+esac
 
+wmctrl -s "$WORKSPACE_TARGET"
+notify-send "$TITLE" "$WORKSPACE_TARGET"

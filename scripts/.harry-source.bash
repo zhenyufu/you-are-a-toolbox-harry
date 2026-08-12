@@ -1,4 +1,6 @@
 #!/bin/bash
-# use this file to set up hotkeys to source .harry.bash for keyboard mapping etc 
+# Use this file to set up a hotkey that re-applies the input settings in
+# .harry.bash (keyboard mapping, touchpad) without opening a new shell.
+set -u
 
-source /home/z/.harry.bash
+source "$HOME/.harry.bash"

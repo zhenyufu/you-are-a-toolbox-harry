@@ -1,0 +1,30 @@
+#!/bin/bash
+# Apply touchpad and key remapping. Idempotent, safe to run repeatedly.
+#
+# Install to /usr/local/bin/harry-xinput.
+#
+# Called from two places:
+#   - .harry.bash at shell startup (guarded, so ssh/tty shells skip it)
+#   - the resume hook, because suspend resets these settings
+set -u
+
+if [ -z "${DISPLAY:-}" ]; then
+    # No X session (ssh, tty, container). Nothing to configure.
+    exit 0
+fi
+
+if command -v synclient >/dev/null 2>&1; then
+    # Natural scrolling
+    synclient VertScrollDelta=-26
+    synclient HorizScrollDelta=-26
+    # Double tap to right click, triple tap to nothing
+    synclient TapButton2=3
+    synclient TapButton3=0
+fi
+
+if command -v xmodmap >/dev/null 2>&1; then
+    # Map super to ctrl. Also disable any system shortcut bound to super,
+    # otherwise the window manager swallows the key first.
+    xmodmap -e "remove mod4 = Super_L"
+    xmodmap -e "add control = Super_L"
+fi

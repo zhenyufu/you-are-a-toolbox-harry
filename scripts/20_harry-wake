@@ -1,9 +1,30 @@
 #!/bin/sh
-# put this in /etc/pm/sleep.d/
+# Re-apply input settings after resume - suspend resets synclient and xmodmap.
+#
+# Install to one of:
+#   /usr/lib/systemd/system-sleep/20_harry-wake   (systemd, current)
+#   /etc/pm/sleep.d/20_harry-wake                 (pm-utils, obsolete)
+# and chmod +x. Both call conventions are handled below.
+#
+# This hook runs as root with no X session attached, so it has to find the
+# logged-in X user and run the setup as them with their DISPLAY and
+# XAUTHORITY. The previous version ran `su $USER -c "source ~/.harry.bash"`,
+# which could never work: $USER is unset under root, and sourcing a file in a
+# subshell that immediately exits changes nothing.
 
 case "${1}" in
-    resume|thaw)
-        su $USER -c "source /home/$USER/.harry.bash" &
-;;
+    resume|thaw|post) ;;
+    *) exit 0 ;;
 esac
 
+# `who` renders the X display either in the tty column (":0") or in a trailing
+# comment ("(:0)") depending on the display manager. Handle both.
+who | sed -n -e 's/^\([^ ][^ ]*\) *\(:[0-9][0-9]*\).*/\1 \2/p' \
+             -e 's/^\([^ ][^ ]*\).*(\(:[0-9][0-9]*\)).*/\1 \2/p' \
+     | sort -u | while read -r xuser xdisplay; do
+    [ -n "$xuser" ] || continue
+    xhome=$(getent passwd "$xuser" | cut -d: -f6)
+    [ -n "$xhome" ] || continue
+    su "$xuser" -c \
+        "DISPLAY=$xdisplay XAUTHORITY=$xhome/.Xauthority /usr/local/bin/harry-xinput"
+done
