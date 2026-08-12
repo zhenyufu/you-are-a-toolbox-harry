@@ -1,4 +1,6 @@
 #!/bin/bash
+# Sourced from ~/.bashrc via harry-deploy.bash. Keep it fast and quiet:
+# anything that touches X must be guarded, or every ssh and tty shell spews errors.
 
 ## set editor
 export VISUAL=nvim
@@ -6,6 +8,8 @@ export EDITOR=nvim
 alias vi="nvim"
 
 ## set terminal color
+# shellcheck disable=SC2034  # palette kept whole for reuse in custom prompts
+{
 red='\[\e[0;31m\]'
 RED='\[\e[1;31m\]'
 blue='\[\e[0;34m\]'
@@ -19,20 +23,20 @@ YELLOW='\[\e[1;33m\]'
 PURPLE='\[\e[1;35m\]'
 purple='\[\e[0;35m\]'
 nc='\[\e[0m\]'
+}
 
 if [ "$UID" = 0 ]; then
-    PS1="$RED\u$nc@$GREEN\H$nc:\$$nc "
+    PS1="$RED\\u$nc@$GREEN\\H$nc:\\$$nc "
 else
-    PS1="$BLUE\u$nc@$GREEN\H$nc:\$$nc "
+    PS1="$BLUE\\u$nc@$GREEN\\H$nc:\\$$nc "
 fi
 
-## scrolling and keyboard
-synclient VertScrollDelta=-26
-synclient HorizScrollDelta=-26
-
-## set double tap 2 to right click and triple tab to none
-synclient "TapButton2"=3
-synclient "TapButton3"=0
+## touchpad scrolling and super-to-ctrl remapping
+# Lives in scripts/harry-xinput so the resume hook can re-apply it after
+# suspend. Only runs when there is an X display to talk to.
+if [ -n "${DISPLAY:-}" ] && command -v harry-xinput >/dev/null 2>&1; then
+    harry-xinput
+fi
 
 ## switch left ctrl and alt
 # xmodmap -e "clear control"
@@ -41,10 +45,6 @@ synclient "TapButton3"=0
 # xmodmap -e "keycode 64 = Control_L"
 # xmodmap -e "add control = Control_L Control_R"
 # xmodmap -e "add mod1 = Alt_L Meta_L"
-
-## map super key to ctrl: also need to disable any system key maped to super
-xmodmap -e "remove mod4 = Super_L"
-xmodmap -e "add control = Super_L"
 
 ## to enable terminal ctrl copy paste: this needs a restart
 ## uncomment `~/.config/xfce4/terminal/accels.scm`:
@@ -55,12 +55,12 @@ xmodmap -e "add control = Super_L"
 #### Functions
 
 ## pass in a file and counts occurance of every word
-function harry-word-count() {
-    cat $1 | tr '[:space:]' '[\n*]' | grep -v "^/s*$" | sort | uniq -c | sort -bnr
+harry-word-count() {
+    tr -s '[:space:]' '\n' < "$1" | grep -v '^$' | sort | uniq -c | sort -bnr
 }
 
 ## system info
-function harry-info() {
+harry-info() {
     echo '######## RAM'
     free
     echo '######## DISK'
@@ -68,19 +68,25 @@ function harry-info() {
 }
 
 ## generate a desktop file for the executable, eg: harry-create-desktop-file name exec icon
-function harry-create-desktop-file() {
-    if [[ $# -eq 3 ]]; then
-        DESKTOP_FILE="$HOME/.local/share/applications/$1.desktop"
-        echo "creating: $DESKTOP_FILE"
-        touch $DESKTOP_FILE
-        echo "[Desktop Entry]" >> $DESKTOP_FILE
-        echo "Version=1.0" >> $DESKTOP_FILE
-        echo "Name=$1" >> $DESKTOP_FILE
-        echo "Exec=$2" >> $DESKTOP_FILE
-        echo "Icon=$3" >> $DESKTOP_FILE
-        echo "Terminal=false" >> $DESKTOP_FILE
-        echo "Type=Application" >> $DESKTOP_FILE
-    else
+harry-create-desktop-file() {
+    if [[ $# -ne 3 ]]; then
         echo "pass in : name, executable path, icon path"
+        return 1
     fi
+
+    local desktop_file="$HOME/.local/share/applications/$1.desktop"
+    echo "creating: $desktop_file"
+    mkdir -p "$(dirname "$desktop_file")"
+
+    # Single truncating write - appending would stack a second [Desktop Entry]
+    # onto an existing file and produce something no launcher can parse.
+    cat > "$desktop_file" <<EOF
+[Desktop Entry]
+Version=1.0
+Name=$1
+Exec=$2
+Icon=$3
+Terminal=false
+Type=Application
+EOF
 }
