@@ -1,1 +1,2 @@
-docker/notebook/vol/.*
+*.swp
+.DS_Store
